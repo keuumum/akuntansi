@@ -1,9 +1,9 @@
 // ====== Aplikasi HP Inventarisasi UPKL: login, tab, cari, progres, detail, pemindai ======
 // Memakai fungsi form (doLookup, setPetugas, esc, $ …) yang sudah dimuat di index.html.
 (function () {
-  const APP_VERSION = '1.5';
+  const APP_VERSION = '1.6';
   // indeks kolom data aset (lihat dataAset() di Code.gs)
-  const C = 0, A = 1, S = 2, D = 3, L = 4, Q = 5, B = 6, CC = 7, T = 8, K = 9, QF = 10, P = 11, N = 12, U = 13, TP = 14, LC = 15;
+  const C = 0, A = 1, S = 2, D = 3, L = 4, Q = 5, B = 6, CC = 7, T = 8, K = 9, QF = 10, P = 11, N = 12, U = 13, TP = 14, LC = 15, SB = 17;
   const LS = {
     get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
@@ -193,6 +193,16 @@
     sel.innerHTML = '<option value="">Semua lokasi</option>' + lok.map(l => '<option>' + esc(l) + '</option>').join('');
     sel.value = cur;
   }
+  // pilihan cost center (nama, bukan angka) mengikuti lokasi yang dipilih
+  let fSub = '';   // filter sub lokasi (dari tab Progres)
+  function fillCc() {
+    const sel = $('fCc'), cur = sel.value, lok = $('fLok').value, n = {};
+    data.items.forEach(x => { if (x[CC] && (!lok || x[L] === lok)) n[x[CC]] = (n[x[CC]] || 0) + 1; });
+    const keys = Object.keys(n).sort((a, b) => a.localeCompare(b));
+    sel.innerHTML = '<option value="">Semua cost center (' + keys.length + ')</option>' +
+      keys.map(k => '<option value="' + esc(k) + '">' + esc(k) + ' (' + n[k] + ')</option>').join('');
+    sel.value = keys.indexOf(cur) >= 0 ? cur : '';
+  }
   function urutLokasi() {
     const ada = {}; data.items.forEach(x => { ada[x[L]] = 1; });
     const urut = (data.lokasi || []).filter(l => ada[l]);
@@ -200,15 +210,17 @@
     return urut;
   }
   function filterItems() {
-    const q = nrm($('q').value), lok = $('fLok').value, st = $('fSt').value;
+    const q = nrm($('q').value), lok = $('fLok').value, st = $('fSt').value, cc = $('fCc').value;
     const toks = q ? q.split(' ') : [];
     const res = [];
     for (const x of data.items) {
       if (lok && x[L] !== lok) continue;
+      if (cc && x[CC] !== cc) continue;
+      if (fSub && nrm(x[SB]) !== nrm(fSub)) continue;
       if (st === 'sudah' && !x[T]) continue;
       if (st === 'belum' && x[T]) continue;
       if (toks.length) {
-        const hay = nrm(x[C] + ' ' + x[A] + '-' + x[S] + ' ' + x[D] + ' ' + x[L] + ' ' + x[CC]);
+        const hay = nrm(x[C] + ' ' + x[A] + '-' + x[S] + ' ' + x[D] + ' ' + x[L] + ' ' + x[CC] + ' ' + (x[SB] || ''));
         if (!toks.every(t => hay.indexOf(t) >= 0)) continue;
       }
       res.push(x);
@@ -222,11 +234,12 @@
   function renderCari() {
     if (!data) { $('cariList').innerHTML = '<div class="empty">' + (loading ? 'Memuat data aset…' : 'Belum ada data. Ketuk ⟳ Perbarui.') + '</div>'; return; }
     fillLokasi();
-    const sig = $('q').value + '|' + $('fLok').value + '|' + $('fSt').value;
+    fillCc();
+    const sig = $('q').value + '|' + $('fLok').value + '|' + $('fSt').value + '|' + $('fCc').value + '|' + fSub;
     if (sig !== lastQ) { shown = 60; lastQ = sig; }
     const res = filterItems();
     const sudah = res.filter(x => x[T]).length;
-    $('cariInfo').textContent = res.length + ' aset · ' + sudah + ' sudah · ' + dataTime();
+    $('cariInfo').innerHTML = (fSub ? '<button type="button" id="subChip" class="sec" style="padding:2px 8px;font-size:12px;margin-right:6px">' + esc(fSub) + ' ✕</button>' : '') + res.length + ' aset · ' + sudah + ' sudah · ' + esc(dataTime());
     $('cariList').innerHTML = res.length ? res.slice(0, shown).map(x =>
       '<div class="it" data-c="' + esc(x[C]) + '"><div class="m"><b>' + esc(x[D] || '(tanpa nama)') + '</b><small>' +
       esc(x[A] + '-' + x[S]) + ' · ' + esc(x[L]) + (x[CC] ? ' · ' + esc(x[CC]) : '') + '</small></div>' +
@@ -236,8 +249,10 @@
   }
   let qT = 0;
   $('q').addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(renderCari, 150); });
-  $('fLok').addEventListener('change', renderCari);
+  $('fLok').addEventListener('change', () => { fSub = ''; renderCari(); });
+  $('cariInfo').addEventListener('click', e => { if (e.target.id === 'subChip') { fSub = ''; renderCari(); } });
   $('fSt').addEventListener('change', renderCari);
+  $('fCc').addEventListener('change', renderCari);
   $('btnMore').addEventListener('click', () => { shown += 100; renderCari(); });
   $('cariList').addEventListener('click', e => { const it = e.target.closest('.it'); if (it) openDetail(it.dataset.c); });
   $('btnReload1').addEventListener('click', () => loadData(true));
@@ -249,9 +264,11 @@
     const rows = {}; let tot = 0, sud = 0, hariIni = 0;
     const d0 = new Date(); d0.setHours(0, 0, 0, 0);
     data.items.forEach(x => {
-      const r = rows[x[L]] || (rows[x[L]] = { t: 0, s: 0 });
+      const r = rows[x[L]] || (rows[x[L]] = { t: 0, s: 0, sub: {} });
       r.t++; tot++;
       if (x[T]) { r.s++; sud++; if (x[T] >= d0.getTime()) hariIni++; }
+      const sb = String(x[SB] || '').trim();
+      if (sb) { const k = sb.toUpperCase(), o = r.sub[k] || (r.sub[k] = { n: sb, t: 0, s: 0 }); o.t++; if (x[T]) o.s++; }
     });
     const p = pct(sud, tot);
     $('ring').style.setProperty('--p', p);
@@ -260,13 +277,23 @@
     $('progInfo').textContent = dataTime();
     $('lokList').innerHTML = urutLokasi().map(l => {
       const r = rows[l], q = pct(r.s, r.t);
+      let subs = Object.keys(r.sub).map(k => r.sub[k]);
+      if (subs.length) {
+        const st = subs.reduce((a, o) => ({ t: a.t + o.t, s: a.s + o.s }), { t: 0, s: 0 });
+        if (r.t > st.t) subs.push({ n: 'Lainnya', t: r.t - st.t, s: r.s - st.s, lain: 1 });
+      }
+      const sh = subs.map(o => {
+        const qq = pct(o.s, o.t);
+        return '<div class="lok sub" data-l="' + esc(l) + '" data-s="' + (o.lain ? '' : esc(o.n)) + '"><div class="r"><span class="sn">· ' + esc(o.n) + '</span><span>' + o.s + '/' + o.t +
+          ' · ' + String(qq).replace('.', ',') + '%</span></div><div class="bar' + (qq < 50 ? ' lo' : '') + '"><i style="width:' + qq + '%"></i></div></div>';
+      }).join('');
       return '<div class="lok" data-l="' + esc(l) + '"><div class="r"><b>' + (q >= 100 ? '✅ ' : '') + esc(l) + '</b><span>' + r.s + '/' + r.t +
-        ' · ' + String(q).replace('.', ',') + '%</span></div><div class="bar' + (q < 50 ? ' lo' : '') + '"><i style="width:' + q + '%"></i></div></div>';
+        ' · ' + String(q).replace('.', ',') + '%</span></div><div class="bar' + (q < 50 ? ' lo' : '') + '"><i style="width:' + q + '%"></i></div></div>' + sh;
     }).join('');
   }
   $('lokList').addEventListener('click', e => {
     const el = e.target.closest('.lok'); if (!el) return;
-    $('fLok').value = el.dataset.l; $('fSt').value = 'belum'; $('q').value = '';
+    $('fLok').value = el.dataset.l; $('fSt').value = 'belum'; $('fCc').value = ''; $('q').value = ''; fSub = el.dataset.s || '';
     go('cari');
   });
   $('btnReload2').addEventListener('click', () => loadData(true));

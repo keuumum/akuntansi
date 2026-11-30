@@ -264,3 +264,5 @@ body.hasQ { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 52
 @media (prefers-reduced-motion: reduce) { .hScene *, .hBub { animation: none !important; transition: none !important; } }
 .orLine { display:flex; align-items:center; gap:10px; margin:12px 0 10px; color:var(--muted); font-size:12px; }
 .orLine::before,.orLine::after { content:''; flex:1; height:1px; background:var(--line); }
+.lok.sub { padding: 7px 12px 8px 28px; background: rgba(127,127,127,.06); }
+.lok.sub .r { font-size: 13px; } .lok.sub .sn { color: var(--text); } .lok.sub .bar { height: 5px; margin-top: 4px; }

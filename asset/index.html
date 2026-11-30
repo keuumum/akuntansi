@@ -15,8 +15,8 @@
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-<script src="config.js?v=1.5.11260642"></script>
-<script src="api.js?v=1.5.11260642"></script>
+<script src="config.js?v=1.6.11301003"></script>
+<script src="api.js?v=1.6.11301003"></script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <style>
@@ -75,7 +75,7 @@
   .aclist div.acNon { background:rgba(232,164,0,.08); }
   a { color:var(--brand); }
 </style>
-<link rel="stylesheet" href="app.css?v=1.5.11260642">
+<link rel="stylesheet" href="app.css?v=1.6.11301003">
 </head>
 <body>
 <header class="appbar">
@@ -152,7 +152,7 @@
   </div>
 </div>
 
-<div class="hint foot">app v1.5 - © Han with Claude🤖✨</div>
+<div class="hint foot">app v1.6 - © Han with Claude🤖✨</div>
 </main>
 <!-- ===== HOME ===== -->
 <main id="viewHome" class="view hidden">
@@ -250,7 +250,7 @@
     <div class="hLastHead"><span class="hand">Terakhir dilihat</span><button type="button" id="hAll" class="lnk">Lihat semua</button></div>
     <div id="hRecent" class="list"></div>
   </section>
-  <div class="hint foot">app v1.5 - © Han with Claude🤖✨</div>
+  <div class="hint foot">app v1.6 - © Han with Claude🤖✨</div>
 </main>
 
 <!-- ===== TAB ATTB ===== -->
@@ -276,6 +276,7 @@
       <select id="fLok"><option value="">Semua lokasi</option></select>
       <select id="fSt"><option value="">Semua status</option><option value="belum">Belum inven</option><option value="sudah">Sudah inven</option></select>
     </div>
+    <div class="toolbar"><select id="fCc" aria-label="Cost center"><option value="">Semua cost center</option></select></div>
   </div>
   <div class="meta"><span id="cariInfo"></span><button id="btnReload1" class="sec" type="button">⟳ Perbarui</button></div>
   <div id="cariList" class="list"></div>
@@ -1234,6 +1235,6 @@ window.addEventListener('load',function(){ window.Html5Qrcode ? start() : msg('L
   $('btnFind').addEventListener('click', doLookup);
   $('code').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doLookup(); } });
 </script>
-<script src="app.js?v=1.5.11260642"></script>
+<script src="app.js?v=1.6.11301003"></script>
 </body>
 </html>
