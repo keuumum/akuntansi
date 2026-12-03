@@ -67,8 +67,16 @@
   };
 
   // ---------- tab ----------
+  // alamat langsung ke tab: /akuntansi/asset/#inven, #bankdata, #attb, #progres (juga folder /asset/inven/ dst)
+  const SLUG = { cari: 'bankdata' }, DARI_SLUG = { bankdata: 'cari', 'bank-data': 'cari', cari: 'cari' };
+  function tabDariAlamat() {
+    const h = location.hash.replace(/^#\/?/, '').toLowerCase(), t = DARI_SLUG[h] || h;
+    return ['cari', 'attb', 'inven', 'progres'].indexOf(t) >= 0 ? t : '';
+  }
   function go(v) {
     view = v;
+    const slug = SLUG[v] || v;
+    if ((location.hash || '#home') !== '#' + slug) { try { history.replaceState(history.state, '', v === 'home' ? location.pathname + location.search : '#' + slug); } catch (e) {} }
     TABS.forEach(x => $('view' + x[0].toUpperCase() + x.slice(1)).classList.toggle('hidden', x !== v));
     document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
     LS.set('inv-tab', v);
@@ -826,7 +834,8 @@
   try { const pg = JSON.parse(LS.get('inv-peg', '[]')); if (Array.isArray(pg) && pg.length && !pegawai.length) pegawai = pg; } catch (e) {}
   try { applyLogin(JSON.parse(LS.get('inv-login', 'null'))); } catch (e) { applyLogin(null); }
   setOnline(); updateQueueUi();
-  go('home');   // aplikasi selalu dibuka di Home
+  go(tabDariAlamat() || 'home');   // dibuka di Home, kecuali link langsung ke tab tertentu
+  window.addEventListener('hashchange', () => { const t = tabDariAlamat(); if (t && t !== view) go(t); });
   if (!APP.pin()) showLogin('');
   else { APP.call('infoApp').then(afterLogin).catch(() => {}); }
   setInterval(() => syncQueue(false), 60 * 1000);
